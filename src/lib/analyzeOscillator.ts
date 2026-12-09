@@ -1,8 +1,9 @@
 import { average, max, median, min } from "./collection";
-import { rectToArea, rectToSize, type Size } from "./rect";
+import { rectToSize, type Size } from "./rect";
 import { BitGrid } from "@ca-ts/algo/bit";
 import { runOscillator, type RunOscillatorConfig } from "./runOscillator";
 import { getMap, type MapData } from "./getMap";
+import { getBoxInfo } from "./get-box-info";
 import { throwError } from "./error";
 import { detectMod } from "./mod-detection";
 
@@ -230,44 +231,8 @@ export function analyzeOscillator(
     heatMap.data.flat().reduce((acc, x) => (x === -1 ? acc : acc + x), 0) /
     period;
 
-  let minArea = Infinity;
-  let minBoxInfo: {
-    tick: number;
-    size: Size;
-  } | null = null;
-  let maxBoxInfo: {
-    tick: number;
-    size: Size;
-  } | null = null;
-  let maxArea = -Infinity;
-  let maxSizeX = 0;
-  let maxSizeY = 0;
-  for (const [i, grid] of historiesBitGrid.entries()) {
-    const boundingBoxPhase = grid.getBoundingBox();
-    const size = rectToSize(boundingBoxPhase);
-    if (maxSizeX < size.width) {
-      maxSizeX = size.width;
-    }
-    if (maxSizeY < size.height) {
-      maxSizeY = size.height;
-    }
-    const area = rectToArea(boundingBoxPhase);
-
-    if (area < minArea) {
-      minBoxInfo = {
-        tick: i,
-        size,
-      };
-      minArea = area;
-    }
-    if (area > maxArea) {
-      maxBoxInfo = {
-        tick: i,
-        size,
-      };
-      maxArea = area;
-    }
-  }
+  const { maxSizeX, maxSizeY, maxBoxInfo, minBoxInfo } =
+    getBoxInfo(historiesBitGrid);
 
   const missingFrequencies = getMissingFrequencies(frequencyMap.list, period);
   const population = {
